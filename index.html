@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC L1 Lab — Cyber Ops Labs</title>
+<style>
+  /* ============ THEME TOKENS ============ */
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --border-soft: #21262d;
+    --text: #c9d1d9;
+    --dim: #8b949e;
+    --hover: #1c2128;
+    --term-bg: #0a0e14;
+    --accent: #3fb950;
+    --accent-bg: rgba(63,185,80,0.12);
+    --ok: #3fb950; --ok-bg: rgba(63,185,80,0.12);
+    --warn: #d29922; --warn-bg: rgba(210,153,34,0.12);
+    --danger: #f85149; --danger-bg: rgba(248,81,73,0.12);
+    --info: #58a6ff; --info-bg: rgba(88,166,255,0.12);
+    --dim-bg: rgba(139,148,158,0.12);
+  }
+  [data-theme="light"] {
+    --bg: #f4f7f6;
+    --panel: #ffffff;
+    --border: #d0d7de;
+    --border-soft: #e5e7eb;
+    --text: #0f172a;
+    --dim: #64748b;
+    --hover: #f0f4f3;
+    --term-bg: #f8fafc;
+    --accent: #059669;
+    --accent-bg: rgba(5,150,105,0.1);
+    --ok: #059669; --ok-bg: #ecfdf5;
+    --warn: #d97706; --warn-bg: #fffbeb;
+    --danger: #dc2626; --danger-bg: #fef2f2;
+    --info: #0284c7; --info-bg: #f0f9ff;
+    --dim-bg: #f1f5f9;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: background .2s, color .2s;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+
+  /* ============ TOPBAR ============ */
+  .topbar {
+    flex: 0 0 auto;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; font-size: 15px; white-space: nowrap; color: var(--text); }
+  .counters { display: flex; gap: 6px; }
+  .counter {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    font-size: 11px;
+    display: flex;
+    gap: 5px;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+  .counter b { font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700; }
+  .counter.open b { color: var(--danger); }
+  .counter.inv b { color: var(--warn); }
+  .counter.closed b { color: var(--ok); }
+  .counter.blocked b { color: var(--info); }
+  .topbar-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .clock {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--dim);
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+  }
+  .topbar-right button {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all .12s;
+  }
+  .topbar-right button:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ============ LAYOUT ============ */
+  .layout { flex: 1; display: flex; min-height: 0; }
+  .left {
+    flex: 0 0 40%;
+    max-width: 40%;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  /* ============ LEFT PANEL ============ */
+  .search-row { padding: 10px 10px 6px; }
+  .search-row input {
+    width: 100%;
+    padding: 7px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+    transition: border-color .12s;
+  }
+  .search-row input:focus { border-color: var(--accent); }
+  .pills { padding: 0 10px 8px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .pill {
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--dim);
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    transition: all .12s;
+  }
+  .pill:hover { color: var(--accent); border-color: var(--accent); }
+  .pill.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+  .alert-list { flex: 1; overflow-y: auto; padding: 0 10px 10px; }
+  .alert-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--dim);
+    border-radius: 6px;
+    padding: 9px 11px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .alert-card:hover { background: var(--hover); }
+  .alert-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+  .alert-card.sev-critical { border-left-color: var(--danger); }
+  .alert-card.sev-high { border-left-color: var(--warn); }
+  .alert-card.sev-medium { border-left-color: var(--info); }
+  .alert-card.sev-low { border-left-color: var(--ok); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .card-id { font-family: ui-monospace, monospace; font-weight: 700; font-size: 12px; color: var(--accent); }
+  .card-rule { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 6px; line-height: 1.35; }
+  .card-meta {
+    display: flex; gap: 10px; font-size: 10px;
+    color: var(--dim); font-family: ui-monospace, monospace;
+    flex-wrap: wrap; align-items: center;
+  }
+  .meta-mitre { color: var(--info); font-weight: 600; }
+
+  /* ============ BADGES ============ */
+  .badge {
+    font-size: 9px; font-weight: 700; padding: 2px 7px;
+    border-radius: 3px; letter-spacing: 0.4px; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .sev-badge-critical { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+  .sev-badge-high { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+  .sev-badge-medium { background: var(--info-bg); color: var(--info); border: 1px solid var(--info); }
+  .sev-badge-low { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+  .status-badge-new { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+  .status-badge-progress { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+  .status-badge-escalated { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+  .status-badge-closed { background: var(--dim-bg); color: var(--dim); border: 1px solid var(--dim); }
+
+  /* ============ TABS ============ */
+  .tabs {
+    flex: 0 0 auto;
+    display: flex;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 8px;
+    gap: 2px;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dim);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all .12s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg); }
+
+  .panes { flex: 1; min-height: 0; position: relative; }
+  .pane {
+    position: absolute; inset: 0;
+    display: none;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .pane.active { display: block; }
+  #pane-logs.active { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  #pane-terminal.active { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+
+  /* ============ INVESTIGATION ============ */
+  .inv-header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .inv-title-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .inv-id { font-family: ui-monospace, monospace; font-weight: 700; font-size: 16px; color: var(--accent); }
+  .inv-rule { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 8px; line-height: 1.4; }
+  .inv-meta {
+    display: flex; gap: 16px; font-size: 11px; color: var(--dim);
+    font-family: ui-monospace, monospace; flex-wrap: wrap;
+  }
+  .inv-meta b { color: var(--text); font-weight: 600; }
+  .entity-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .entity {
+    font-family: ui-monospace, monospace; font-size: 11px;
+    padding: 3px 8px; border-radius: 4px;
+    background: var(--accent-bg); color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  .section { margin-bottom: 16px; }
+  .section-title {
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--dim); margin-bottom: 8px;
+    padding-bottom: 5px; border-bottom: 1px solid var(--border);
+  }
+
+  .playbook { display: flex; flex-direction: column; gap: 6px; }
+  .pb-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border: 1px solid var(--border-soft);
+    border-radius: 6px; background: var(--panel);
+    font-size: 12px; cursor: pointer;
+    transition: all .12s;
+  }
+  .pb-item:hover { border-color: var(--accent); }
+  .pb-item input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+  .pb-item span { flex: 1; }
+  .link-btn {
+    background: transparent; border: none;
+    color: var(--info); font-size: 11px;
+    font-weight: 600; padding: 2px 6px;
+    border-radius: 3px; transition: all .12s;
+  }
+  .link-btn:hover { background: var(--info-bg); }
+
+  .actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all .12s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-danger { border-color: var(--danger); color: var(--danger); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger); color: var(--bg); }
+  .btn-warn { border-color: var(--warn); color: var(--warn); }
+  .btn-warn:hover:not(:disabled) { background: var(--warn); color: var(--bg); }
+  .btn-ok { border-color: var(--ok); color: var(--ok); }
+  .btn-ok:hover:not(:disabled) { background: var(--ok); color: var(--bg); }
+
+  .case-note {
+    width: 100%;
+    min-height: 80px;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    resize: vertical;
+    outline: none;
+  }
+  .case-note:focus { border-color: var(--accent); }
+
+  /* ============ LOG VIEWER ============ */
+  .logs-toolbar {
+    flex: 0 0 auto;
+    padding: 10px 12px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  #logSearch {
+    flex: 1;
+    min-width: 150px;
+    padding: 6px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+  #logSearch:focus { border-color: var(--accent); }
+  .pivot-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 8px; border-radius: 4px;
+    background: var(--info-bg); color: var(--info);
+    border: 1px solid var(--info); font-size: 11px;
+    font-family: ui-monospace, monospace;
+  }
+  .chip-x {
+    background: transparent; border: none; color: var(--info);
+    font-weight: 700; padding: 0 2px; font-size: 12px;
+  }
+  .chip-x:hover { color: var(--danger); }
+
+  #logTable { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
+  .log-table { width: 100%; border-collapse: collapse; font-family: ui-monospace, monospace; font-size: 11px; }
+  .log-table thead th {
+    text-align: left; padding: 7px 8px;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    color: var(--dim); font-weight: 700; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.3px;
+    position: sticky; top: 0; z-index: 1;
+  }
+  .log-table tbody tr { border-bottom: 1px solid var(--border-soft); }
+  .log-table tbody tr:hover { background: var(--hover); }
+  .log-table td { padding: 6px 8px; vertical-align: top; }
+  .log-ts { color: var(--dim); white-space: nowrap; }
+  .log-src { color: var(--info); white-space: nowrap; }
+  .log-ip a { color: var(--accent); text-decoration: none; cursor: pointer; }
+  .log-ip a:hover { text-decoration: underline; }
+  .log-act { font-weight: 700; white-space: nowrap; }
+  .act-bad { color: var(--danger); }
+  .act-good { color: var(--ok); }
+  .act-info { color: var(--info); }
+  .log-msg { color: var(--text); word-break: break-word; }
+
+  /* ============ TERMINAL ============ */
+  .term-out {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px;
+    background: var(--term-bg);
+    font-family: ui-monospace, monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .t-line { white-space: pre-wrap; word-break: break-word; margin-bottom: 1px; }
+  .t-prompt { color: var(--accent); font-weight: 700; }
+  .t-cmd { color: var(--text); }
+  .t-dim { color: var(--dim); }
+  .t-ok { color: var(--ok); }
+  .t-warn { color: var(--warn); }
+  .t-err { color: var(--danger); }
+  .t-info { color: var(--info); }
+  .t-sev-critical { color: var(--danger); font-weight: 700; }
+  .t-sev-high { color: var(--warn); font-weight: 700; }
+  .t-sev-medium { color: var(--info); font-weight: 700; }
+  .t-sev-low { color: var(--ok); font-weight: 700; }
+
+  .term-input-row {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--term-bg);
+  }
+  .term-prompt-label {
+    color: var(--accent);
+    font-family: ui-monospace, monospace;
+    font-size: 12.5px;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  #termIn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+    font-size: 12.5px;
+    padding: 2px 0;
+  }
+
+  /* ============ NOTES & FIREWALL ============ */
+  .fw-list, .notes-list { display: flex; flex-direction: column; gap: 6px; }
+  .fw-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--danger);
+    border-radius: 6px;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+  }
+  .fw-ip { flex: 1; color: var(--danger); font-weight: 700; }
+  .btn-tiny {
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--dim);
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    transition: all .12s;
+  }
+  .btn-tiny:hover { border-color: var(--danger); color: var(--danger); }
+
+  .note-row {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+  .note-meta {
+    display: flex; gap: 10px; align-items: center;
+    font-size: 10px; margin-bottom: 4px; flex-wrap: wrap;
+  }
+  .note-alert {
+    font-family: ui-monospace, monospace;
+    font-weight: 700; color: var(--accent);
+  }
+  .note-action {
+    font-size: 9px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.3px;
+    padding: 1px 6px; border-radius: 3px;
+  }
+  .note-action.warn { background: var(--warn-bg); color: var(--warn); }
+  .note-action.ok { background: var(--ok-bg); color: var(--ok); }
+  .note-action.info { background: var(--info-bg); color: var(--info); }
+  .note-action.dim { background: var(--dim-bg); color: var(--dim); }
+  .note-text { font-size: 12px; color: var(--text); line-height: 1.45; }
+
+  .empty {
+    color: var(--dim); font-style: italic; text-align: center;
+    padding: 24px 16px; font-size: 12px;
+  }
+
+  /* ============ TOASTS ============ */
+  #toasts {
+    position: fixed; bottom: 20px; right: 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 1000; pointer-events: none;
+  }
+  .toast {
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 9px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    max-width: 320px;
+  }
+  .toast-warn { border-color: var(--warn); color: var(--warn); }
+  .toast-info { border-color: var(--info); color: var(--info); }
+  .toast-error { border-color: var(--danger); color: var(--danger); }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 860px) {
+    .topbar { height: auto; padding: 8px 10px; flex-wrap: wrap; gap: 6px; }
+    .counters { order: 3; width: 100%; overflow-x: auto; }
+    .topbar-right { margin-left: auto; }
+    .clock { font-size: 10px; padding: 2px 6px; }
+    .layout { flex-direction: column; }
+    .left { max-width: 100%; flex: 0 0 auto; max-height: 42%; border-right: none; border-bottom: 1px solid var(--border); }
+    .right { flex: 1; }
+    .tab { padding: 8px 10px; font-size: 10px; }
+  }
+  @media (max-width: 420px) {
+    .brand { font-size: 13px; }
+    .counter { font-size: 10px; padding: 3px 7px; }
+    .counter b { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ TOPBAR ============ -->
+<header class="topbar">
+  <div class="brand">🛡 SOC L1 Lab</div>
+  <div class="counters">
+    <div class="counter open"><span>Open</span><b id="cOpen">6</b></div>
+    <div class="counter inv"><span>Investigating</span><b id="cInv">0</b></div>
+    <div class="counter closed"><span>Closed</span><b id="cClosed">0</b></div>
+    <div class="counter blocked"><span>Blocked IPs</span><b id="cBlocked">0</b></div>
+  </div>
+  <div class="topbar-right">
+    <span class="clock" id="clock">--:--:-- IST</span>
+    <button id="themeBtn">☀ Light</button>
+    <button id="resetBtn">⟳ Reset Lab</button>
+  </div>
+</header>
+
+<!-- ============ LAYOUT ============ -->
+<div class="layout">
+  <!-- LEFT: Alert Queue -->
+  <aside class="left">
+    <div class="search-row">
+      <input id="search" placeholder="Search alerts by ID, rule, MITRE...">
+    </div>
+    <div class="pills">
+      <button class="pill active" data-sev="ALL">ALL</button>
+      <button class="pill" data-sev="CRITICAL">CRITICAL</button>
+      <button class="pill" data-sev="HIGH">HIGH</button>
+      <button class="pill" data-sev="MEDIUM">MEDIUM</button>
+      <button class="pill" data-sev="LOW">LOW</button>
+    </div>
+    <div id="alertList" class="alert-list"></div>
+  </aside>
+
+  <!-- RIGHT: Workbench -->
+  <main class="right">
+    <div class="tabs">
+      <button class="tab active" data-tab="investigation">Investigation</button>
+      <button class="tab" data-tab="logs">Log Viewer / SIEM</button>
+      <button class="tab" data-tab="terminal">Terminal</button>
+      <button class="tab" data-tab="notes">Case Notes &amp; Firewall</button>
+    </div>
+    <div class="panes">
+      <div class="pane active" id="pane-investigation"></div>
+      <div class="pane" id="pane-logs">
+        <div class="logs-toolbar">
+          <input id="logSearch" placeholder="Search logs (IP, source, message)...">
+          <div id="pivotChip"></div>
+        </div>
+        <div id="logTable"></div>
+      </div>
+      <div class="pane" id="pane-terminal">
+        <div class="term-out" id="termOut"></div>
+        <div class="term-input-row">
+          <span class="term-prompt-label">analyst@soc-lab:~$</span>
+          <input id="termIn" autocomplete="off" spellcheck="false" placeholder="type 'help'">
+        </div>
+      </div>
+      <div class="pane" id="pane-notes"></div>
+    </div>
+  </main>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ============================================================
+     0. UTILITIES
+     ============================================================ */
+  var $ = function(sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function nowIso() { return new Date().toISOString(); }
+
+  function toast(msg, type) {
+    type = type || 'ok';
+    var el = document.createElement('div');
+    el.className = 'toast' + (type !== 'ok' ? ' toast-' + type : '');
+    el.textContent = msg;
+    $('#toasts').appendChild(el);
+    setTimeout(function() {
+      el.style.transition = 'opacity .22s, transform .22s';
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(20px)';
+      setTimeout(function() { el.remove(); }, 240);
+    }, 2200);
+  }
+
+  /* ============================================================
+     1. DEFAULT STATE
+     ============================================================ */
+  var DEFAULT_STATE = {
+    alerts: [
+      { id: 'A-101', sev: 'HIGH', rule: 'SSH brute force — multiple failed logins followed by successful root login', mitre: 'T1110.001', ts: '2026-12-27T10:14:22Z', status: 'New', ip: '185.220.101.4', entities: ['185.220.101.4', 'root', 'srv-01'] },
+      { id: 'A-102', sev: 'CRITICAL', rule: 'Encoded PowerShell executed on FIN-WS-04 (parent: WINWORD.EXE)', mitre: 'T1059.001', ts: '2026-12-27T10:20:11Z', status: 'New', ip: '198.51.100.42', entities: ['FIN-WS-04', 'powershell.exe', 'WINWORD.EXE'] },
+      { id: 'A-103', sev: 'MEDIUM', rule: 'DNS query to newly registered domain update-checker.top', mitre: 'T1568.002', ts: '2026-12-27T10:14:30Z', status: 'New', ip: '198.51.100.42', entities: ['update-checker.top', '10.0.0.5', '198.51.100.42'] },
+      { id: 'A-104', sev: 'LOW', rule: 'Firewall rule FW-01 modified by service account svc-deploy', mitre: 'T1562.004', ts: '2026-12-27T09:30:00Z', status: 'New', ip: null, entities: ['FW-01', 'svc-deploy'] },
+      { id: 'A-105', sev: 'HIGH', rule: 'LSASS credential dump via unsigned process on FIN-WS-04', mitre: 'T1003.001', ts: '2026-12-27T10:22:08Z', status: 'New', ip: '198.51.100.42', entities: ['FIN-WS-04', 'lsass.exe', 'svchost-fake.exe'] },
+      { id: 'A-106', sev: 'CRITICAL', rule: 'Outbound C2 beacon to known malicious IP 198.51.100.42', mitre: 'T1071.001', ts: '2026-12-27T10:16:12Z', status: 'New', ip: '198.51.100.42', entities: ['198.51.100.42', '10.0.0.5'] }
+    ],
+    logs: [
+      { ts: '2026-12-27 09:58:11', source: 'auth.log', ip: '203.0.113.55', action: 'FAIL', message: 'Invalid user oracle from 203.0.113.55 port 49822' },
+      { ts: '2026-12-27 09:58:14', source: 'auth.log', ip: '203.0.113.55', action: 'FAIL', message: 'Failed password for invalid user oracle from 203.0.113.55 port 49822 ssh2' },
+      { ts: '2026-12-27 10:12:04', source: 'auth.log', ip: '185.220.101.4', action: 'FAIL', message: 'Failed password for root from 185.220.101.4 port 55210 ssh2' },
+      { ts: '2026-12-27 10:12:06', source: 'auth.log', ip: '185.220.101.4', action: 'FAIL', message: 'Failed password for root from 185.220.101.4 port 55212 ssh2' },
+      { ts: '2026-12-27 10:12:08', source: 'auth.log', ip: '185.220.101.4', action: 'FAIL', message: 'Failed password for invalid user admin from 185.220.101.4 port 55214 ssh2' },
+      { ts: '2026-12-27 10:12:10', source: 'auth.log', ip: '185.220.101.4', action: 'FAIL', message: 'Failed password for invalid user ubuntu from 185.220.101.4 port 55216 ssh2' },
+      { ts: '2026-12-27 10:14:22', source: 'auth.log', ip: '185.220.101.4', action: 'OK', message: 'Accepted password for root from 185.220.101.4 port 55220 ssh2' },
+      { ts: '2026-12-27 10:14:25', source: 'auth.log', ip: '185.220.101.4', action: 'OK', message: 'pam_unix(sshd:session): session opened for user root by (uid=0)' },
+      { ts: '2026-12-27 10:15:01', source: 'auth.log', ip: '203.0.113.77', action: 'FAIL', message: 'Failed password for invalid user test from 203.0.113.77 port 60122 ssh2' },
+      { ts: '2026-12-27 09:30:00', source: 'firewall.csv', ip: '10.0.0.1', action: 'RULE_MOD', message: 'FW-01 firewall rule modified by svc-deploy (allow any->22)' },
+      { ts: '2026-12-27 10:12:04', source: 'firewall.csv', ip: '185.220.101.4', action: 'ALLOW', message: '185.220.101.4 -> 10.0.0.5:22 TCP ALLOW' },
+      { ts: '2026-12-27 10:14:22', source: 'firewall.csv', ip: '185.220.101.4', action: 'ALLOW', message: '185.220.101.4 -> 10.0.0.5:443 TCP ALLOW' },
+      { ts: '2026-12-27 10:14:30', source: 'firewall.csv', ip: '10.0.0.5', action: 'ALLOW', message: '10.0.0.5 -> 198.51.100.42:443 TCP ALLOW' },
+      { ts: '2026-12-27 10:15:10', source: 'firewall.csv', ip: '203.0.113.77', action: 'DENY', message: '203.0.113.77 -> 10.0.0.8:3389 TCP DENY' },
+      { ts: '2026-12-27 10:16:12', source: 'firewall.csv', ip: '198.51.100.42', action: 'ALLOW', message: '10.0.0.5 -> 198.51.100.42:8443 TCP ALLOW' },
+      { ts: '2026-12-27 10:14:30', source: 'dns.log', ip: '10.0.0.5', action: 'QUERY', message: 'query[A] update-checker.top from 10.0.0.5' },
+      { ts: '2026-12-27 10:14:32', source: 'dns.log', ip: '198.51.100.42', action: 'REPLY', message: 'reply update-checker.top is 198.51.100.42' },
+      { ts: '2026-12-27 10:16:01', source: 'dns.log', ip: '10.0.0.5', action: 'QUERY', message: 'query[A] cdn.update-checker.top from 10.0.0.5' },
+      { ts: '2026-12-27 10:16:02', source: 'dns.log', ip: '198.51.100.43', action: 'REPLY', message: 'reply cdn.update-checker.top is 198.51.100.43' },
+      { ts: '2026-12-27 10:18:11', source: 'dns.log', ip: '10.0.0.9', action: 'QUERY', message: 'query[A] www.google.com from 10.0.0.9' },
+      { ts: '2026-12-27 10:18:11', source: 'dns.log', ip: '142.250.192.36', action: 'REPLY', message: 'reply www.google.com is 142.250.192.36' },
+      { ts: '2026-12-27 10:20:11', source: 'powershell.log', ip: 'FIN-WS-04', action: 'EXEC', message: 'powershell.exe -EncodedCommand SQBFAFgA... on FIN-WS-04' },
+      { ts: '2026-12-27 10:20:11', source: 'powershell.log', ip: 'FIN-WS-04', action: 'PARENT', message: 'Parent process WINWORD.EXE (PID 5112) spawned powershell.exe' },
+      { ts: '2026-12-27 10:20:12', source: 'powershell.log', ip: 'FIN-WS-04', action: 'EXEC', message: 'Execution policy: Bypass' },
+      { ts: '2026-12-27 10:20:14', source: 'powershell.log', ip: '198.51.100.42', action: 'CONN', message: 'Network connection to 198.51.100.42:443' },
+      { ts: '2026-12-27 10:20:15', source: 'powershell.log', ip: 'FIN-WS-04', action: 'BYPASS', message: 'AMSI scan bypassed (hook patched)' },
+      { ts: '2026-12-27 10:22:08', source: 'powershell.log', ip: 'FIN-WS-04', action: 'ACCESS', message: 'Unsigned svchost-fake.exe accessed lsass.exe with PROCESS_VM_READ' },
+      { ts: '2026-12-27 10:22:10', source: 'powershell.log', ip: 'FIN-WS-04', action: 'FILE', message: 'File created C:\\Windows\\Temp\\lsass.dmp (42MB)' }
+    ],
+    firewall: [],
+    notes: [],
+    playbook: {},
+    caseNoteDraft: {},
+    selectedAlert: null
+  };
+
+  /* ============================================================
+     2. PERSISTENCE (localStorage with try/catch)
+     ============================================================ */
+  var LS_STATE = 'soclab_v1';
+  var LS_THEME = 'soclab_theme';
+
+  function loadState() {
+    try {
+      var s = localStorage.getItem(LS_STATE);
+      if (s) {
+        var parsed = JSON.parse(s);
+        if (parsed && parsed.alerts && parsed.logs) return parsed;
+      }
+    } catch (e) { /* ignore */ }
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+
+  function saveState() {
+    try { localStorage.setItem(LS_STATE, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+
+  function getStoredTheme() {
+    try { return localStorage.getItem(LS_THEME) || 'dark'; } catch (e) { return 'dark'; }
+  }
+  function setStoredTheme(t) {
+    try { localStorage.setItem(LS_THEME, t); } catch (e) { /* ignore */ }
+  }
+
+  /* ============================================================
+     3. MODULE STATE
+     ============================================================ */
+  var state = null;
+  var pivotFilter = null;
+  var logSearch = '';
+  var alertSearch = '';
+  var sevFilter = 'ALL';
+  var activeTab = 'investigation';
+  var history = [];
+  var histIdx = 0;
+
+  /* ============================================================
+     4. HELPERS
+     ============================================================ */
+  function statusCls(s) {
+    return { 'New': 'new', 'In Progress': 'progress', 'Escalated': 'escalated', 'Closed': 'closed' }[s] || 'new';
+  }
+
+  function actCls(a) {
+    var s = String(a || '').toLowerCase();
+    if (s === 'fail' || s === 'deny') return 'act-bad';
+    if (s === 'ok' || s === 'allow' || s === 'reply' || s === 'accept') return 'act-good';
+    return 'act-info';
+  }
+
+  function noteActionClass(a) {
+    if (a.indexOf('escalate') === 0) return 'warn';
+    if (a.indexOf('triage-tp') === 0) return 'ok';
+    if (a.indexOf('triage-fp') === 0) return 'dim';
+    if (a === 'block' || a === 'unblock') return 'info';
+    return 'dim';
+  }
+
+  function addNote(alertId, text, action) {
+    state.notes.unshift({
+      ts: nowIso(),
+      alertId: alertId || 'SYSTEM',
+      text: text,
+      action: action || 'note'
+    });
+  }
+
+  /* ============================================================
+     5. STATE MUTATION ACTIONS
+     ============================================================ */
+  function openAlert(id) {
+    state.selectedAlert = id;
+    var a = state.alerts.find(function(x) { return x.id === id; });
+    if (a && a.status === 'New') a.status = 'In Progress';
+    switchTab('investigation');
+    render();
+    saveState();
+  }
+
+  function blockIp(ip, alertId) {
+    if (!ip) return false;
+    if (state.firewall.some(function(f) { return f.ip === ip; })) {
+      toast('IP already blocked: ' + ip, 'warn');
+      return false;
+    }
+    state.firewall.push({ ip: ip, ts: nowIso() });
+    addNote(alertId || 'SYSTEM', 'Blocked IP ' + ip + ' in firewall (DROP rule added)', 'block');
+    toast('Blocked ' + ip, 'ok');
+    render();
+    saveState();
+    return true;
+  }
+
+  function unblockIp(ip) {
+    state.firewall = state.firewall.filter(function(f) { return f.ip !== ip; });
+    addNote('SYSTEM', 'Unblocked IP ' + ip, 'unblock');
+    toast('Unblocked ' + ip, 'info');
+    render();
+    saveState();
+  }
+
+  function escalateAlert(id) {
+    var a = state.alerts.find(function(x) { return x.id === id; });
+    if (!a) return;
+    a.status = 'Escalated';
+    var draft = state.caseNoteDraft[id] || '';
+    var note = (draft ? draft + ' — ' : '') + 'Escalated to L2 team';
+    addNote(id, note, 'escalate');
+    state.caseNoteDraft[id] = '';
+    toast('Escalated ' + id + ' to L2', 'warn');
+    render();
+    saveState();
+  }
+
+  function triageAlert(id, verdict) {
+    var a = state.alerts.find(function(x) { return x.id === id; });
+    if (!a) return;
+    a.status = 'Closed';
+    var draft = state.caseNoteDraft[id] || '';
+    var label = verdict === 'TP' ? 'True Positive' : 'False Positive';
+    var note = (draft ? draft + ' — ' : '') + 'Closed as ' + label;
+    addNote(id, note, 'triage-' + verdict.toLowerCase());
+    state.caseNoteDraft[id] = '';
+    toast('Closed ' + id + ' as ' + verdict, 'ok');
+    render();
+    saveState();
+  }
+
+  /* ============================================================
+     6. TAB SWITCHING
+     ============================================================ */
+  function switchTab(name) {
+    activeTab = name;
+    $$('.tab').forEach(function(t) { t.classList.toggle('active', t.dataset.tab === name); });
+    $$('.pane').forEach(function(p) { p.classList.toggle('active', p.id === 'pane-' + name); });
+    if (name === 'terminal') {
+      setTimeout(function() { var el = $('#termIn'); if (el) el.focus(); }, 40);
+    }
+  }
+
+  /* ============================================================
+     7. RENDER: COUNTERS
+     ============================================================ */
+  function renderCounters() {
+    var open = state.alerts.filter(function(a) { return a.status === 'New'; }).length;
+    var inv = state.alerts.filter(function(a) { return a.status === 'In Progress'; }).length;
+    var closed = state.alerts.filter(function(a) { return a.status === 'Closed' || a.status === 'Escalated'; }).length;
+    $('#cOpen').textContent = open;
+    $('#cInv').textContent = inv;
+    $('#cClosed').textContent = closed;
+    $('#cBlocked').textContent = state.firewall.length;
+  }
+
+  /* ============================================================
+     8. RENDER: ALERT QUEUE
+     ============================================================ */
+  function renderAlerts() {
+    var list = $('#alertList');
+    var alerts = state.alerts.slice();
+    if (sevFilter !== 'ALL') {
+      alerts = alerts.filter(function(a) { return a.sev === sevFilter; });
+    }
+    if (alertSearch) {
+      var q = alertSearch.toLowerCase();
+      alerts = alerts.filter(function(a) {
+        return a.id.toLowerCase().indexOf(q) !== -1 ||
+               a.rule.toLowerCase().indexOf(q) !== -1 ||
+               a.mitre.toLowerCase().indexOf(q) !== -1 ||
+               a.entities.some(function(e) { return e.toLowerCase().indexOf(q) !== -1; });
+      });
+    }
+    if (!alerts.length) {
+      list.innerHTML = '<div class="empty">No alerts match your filter.</div>';
+      return;
+    }
+    list.innerHTML = alerts.map(function(a) {
+      var sel = state.selectedAlert === a.id ? ' selected' : '';
+      return '<div class="alert-card sev-' + a.sev.toLowerCase() + sel + '" data-id="' + escapeHtml(a.id) + '">' +
+        '<div class="card-top">' +
+          '<span class="card-id">' + escapeHtml(a.id) + '</span>' +
+          '<span class="badge sev-badge-' + a.sev.toLowerCase() + '">' + escapeHtml(a.sev) + '</span>' +
+        '</div>' +
+        '<div class="card-rule">' + escapeHtml(a.rule) + '</div>' +
+        '<div class="card-meta">' +
+          '<span class="meta-mitre">' + escapeHtml(a.mitre) + '</span>' +
+          '<span>' + escapeHtml(a.ts.slice(11, 19)) + ' UTC</span>' +
+          '<span class="badge status-badge-' + statusCls(a.status) + '">' + escapeHtml(a.status) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    $$('.alert-card', list).forEach(function(c) {
+      c.addEventListener('click', function() { openAlert(c.dataset.id); });
+    });
+  }
+
+  /* ============================================================
+     9. RENDER: INVESTIGATION TAB
+     ============================================================ */
+  function renderInvestigation() {
+    var pane = $('#pane-investigation');
+    var a = state.alerts.find(function(x) { return x.id === state.selectedAlert; });
+    if (!a) {
+      pane.innerHTML = '<div class="empty">Select an alert from the queue to begin investigation.</div>';
+      return;
+    }
+    if (!state.playbook[a.id]) {
+      state.playbook[a.id] = { ownership: false, logs: false, ioc: false, verdict: false };
+    }
+    var pb = state.playbook[a.id];
+    var ipBlocked = a.ip && state.firewall.some(function(f) { return f.ip === a.ip; });
+    var draft = state.caseNoteDraft[a.id] || '';
+    var isClosed = a.status === 'Closed' || a.status === 'Escalated';
+
+    pane.innerHTML =
+      '<div class="inv-header">' +
+        '<div class="inv-title-row">' +
+          '<span class="inv-id">' + escapeHtml(a.id) + '</span>' +
+          '<span class="badge sev-badge-' + a.sev.toLowerCase() + '">' + escapeHtml(a.sev) + '</span>' +
+          '<span class="badge status-badge-' + statusCls(a.status) + '">' + escapeHtml(a.status) + '</span>' +
+        '</div>' +
+        '<div class="inv-rule">' + escapeHtml(a.rule) + '</div>' +
+        '<div class="inv-meta">' +
+          '<span><b>MITRE:</b> ' + escapeHtml(a.mitre) + '</span>' +
+          '<span><b>Time:</b> ' + escapeHtml(a.ts.replace('T', ' ').replace('Z', ' UTC')) + '</span>' +
+        '</div>' +
+        '<div class="entity-row">' +
+          a.entities.map(function(e) { return '<span class="entity">' + escapeHtml(e) + '</span>'; }).join('') +
+        '</div>' +
+      '</div>' +
+
+      '<div class="section">' +
+        '<div class="section-title">Triage Playbook</div>' +
+        '<div class="playbook">' +
+          '<label class="pb-item"><input type="checkbox" data-pb="ownership"' + (pb.ownership ? ' checked' : '') + '><span>1. Alert ownership claimed</span></label>' +
+          '<label class="pb-item"><input type="checkbox" data-pb="logs"' + (pb.logs ? ' checked' : '') + '><span>2. Inspected relevant logs</span><button class="link-btn" data-goto="logs">→ Log Viewer</button></label>' +
+          '<label class="pb-item"><input type="checkbox" data-pb="ioc"' + (pb.ioc ? ' checked' : '') + '><span>3. Checked threat intel / IOC</span>' + (a.ip ? '<button class="link-btn" data-goto-ip="' + escapeHtml(a.ip) + '">→ Pivot on ' + escapeHtml(a.ip) + '</button>' : '') + '</label>' +
+          '<label class="pb-item"><input type="checkbox" data-pb="verdict"' + (pb.verdict ? ' checked' : '') + '><span>4. Verdict determined (TP / FP)</span></label>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="section">' +
+        '<div class="section-title">Response Actions</div>' +
+        '<div class="actions-row">' +
+          '<button class="btn btn-danger" id="btnBlock"' + ((!a.ip || ipBlocked) ? ' disabled' : '') + '>' +
+            (ipBlocked ? '✓ IP Blocked' : (a.ip ? '🚫 Block IP ' + escapeHtml(a.ip) : 'No IP to block')) +
+          '</button>' +
+          '<button class="btn btn-warn" id="btnEsc"' + (isClosed ? ' disabled' : '') + '>⬆ Escalate to L2</button>' +
+          '<button class="btn btn-ok" id="btnTP"' + (isClosed ? ' disabled' : '') + '>✓ Close as TP</button>' +
+          '<button class="btn btn-ok" id="btnFP"' + (isClosed ? ' disabled' : '') + '>✕ Close as FP</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="section">' +
+        '<div class="section-title">Case Note (draft)</div>' +
+        '<textarea id="caseNote" class="case-note" placeholder="Add notes about this alert before closing or escalating...">' + escapeHtml(draft) + '</textarea>' +
+      '</div>';
+
+    // Playbook checkboxes
+    $$('[data-pb]', pane).forEach(function(cb) {
+      cb.addEventListener('change', function() {
+        pb[cb.dataset.pb] = cb.checked;
+        saveState();
+      });
+    });
+
+    // Goto logs
+    var gotoLogs = pane.querySelector('[data-goto="logs"]');
+    if (gotoLogs) {
+      gotoLogs.addEventListener('click', function() {
+        pb.logs = true;
+        saveState();
+        switchTab('logs');
+        render();
+      });
+    }
+    var gotoIp = pane.querySelector('[data-goto-ip]');
+    if (gotoIp) {
+      gotoIp.addEventListener('click', function() {
+        pb.ioc = true;
+        pivotFilter = gotoIp.dataset.gotoIp;
+        saveState();
+        switchTab('logs');
+        render();
+      });
+    }
+
+    // Action buttons
+    var btnBlock = pane.querySelector('#btnBlock');
+    if (btnBlock && !btnBlock.disabled) {
+      btnBlock.addEventListener('click', function() { blockIp(a.ip, a.id); });
+    }
+    var btnEsc = pane.querySelector('#btnEsc');
+    if (btnEsc) btnEsc.addEventListener('click', function() { escalateAlert(a.id); });
+    var btnTP = pane.querySelector('#btnTP');
+    if (btnTP) btnTP.addEventListener('click', function() { triageAlert(a.id, 'TP'); });
+    var btnFP = pane.querySelector('#btnFP');
+    if (btnFP) btnFP.addEventListener('click', function() { triageAlert(a.id, 'FP'); });
+
+    // Case note draft
+    var noteEl = pane.querySelector('#caseNote');
+    if (noteEl) {
+      noteEl.addEventListener('input', function() {
+        state.caseNoteDraft[a.id] = noteEl.value;
+        saveState();
+      });
+    }
+  }
+
+  /* ============================================================
+     10. RENDER: LOG VIEWER
+     ============================================================ */
+  function renderLogs() {
+    var table = $('#logTable');
+    var logs = state.logs.slice();
+    if (pivotFilter) {
+      logs = logs.filter(function(l) { return l.ip === pivotFilter; });
+    }
+    if (logSearch) {
+      var q = logSearch.toLowerCase();
+      logs = logs.filter(function(l) {
+        return l.message.toLowerCase().indexOf(q) !== -1 ||
+               l.source.toLowerCase().indexOf(q) !== -1 ||
+               String(l.ip || '').toLowerCase().indexOf(q) !== -1 ||
+               l.action.toLowerCase().indexOf(q) !== -1;
+      });
+    }
+    if (!logs.length) {
+      table.innerHTML = '<div class="empty">No logs match your filter.</div>';
+      return;
+    }
+    table.innerHTML =
+      '<table class="log-table">' +
+        '<thead><tr>' +
+          '<th>Time</th><th>Source</th><th>IP / Host</th><th>Action</th><th>Message</th>' +
+        '</tr></thead>' +
+        '<tbody>' +
+          logs.map(function(l) {
+            return '<tr>' +
+              '<td class="log-ts">' + escapeHtml(l.ts.slice(11)) + '</td>' +
+              '<td class="log-src">' + escapeHtml(l.source) + '</td>' +
+              '<td class="log-ip"><a data-ip="' + escapeHtml(l.ip || '') + '">' + escapeHtml(l.ip || '—') + '</a></td>' +
+              '<td class="log-act ' + actCls(l.action) + '">' + escapeHtml(l.action) + '</td>' +
+              '<td class="log-msg">' + escapeHtml(l.message) + '</td>' +
+            '</tr>';
+          }).join('') +
+        '</tbody>' +
+      '</table>';
+    $$('.log-ip a', table).forEach(function(link) {
+      link.addEventListener('click', function() {
+        if (!link.dataset.ip) return;
+        pivotFilter = link.dataset.ip;
+        render();
+      });
+    });
+  }
+
+  function renderPivotChip() {
+    var chip = $('#pivotChip');
+    if (!pivotFilter) { chip.innerHTML = ''; return; }
+    chip.innerHTML = '<span class="pivot-chip">Pivot: <b>' + escapeHtml(pivotFilter) +
+      '</b> <button class="chip-x" id="clearPivot" title="Clear pivot">✕</button></span>';
+    $('#clearPivot').addEventListener('click', function() {
+      pivotFilter = null;
+      render();
+    });
+  }
+
+  /* ============================================================
+     11. RENDER: CASE NOTES & FIREWALL
+     ============================================================ */
+  function renderNotes() {
+    var pane = $('#pane-notes');
+    var fwHtml;
+    if (state.firewall.length) {
+      fwHtml = state.firewall.map(function(f) {
+        return '<div class="fw-row">' +
+          '<span class="fw-ip">' + escapeHtml(f.ip) + '</span>' +
+          '<span class="t-dim">' + escapeHtml(f.ts.slice(11, 19)) + ' UTC</span>' +
+          '<button class="btn-tiny" data-unblock="' + escapeHtml(f.ip) + '">Unblock</button>' +
+        '</div>';
+      }).join('');
+    } else {
+      fwHtml = '<div class="empty">No blocked IPs. Use "Block IP" button or run <code>block-ip &lt;ip&gt;</code> in terminal.</div>';
+    }
+
+    var notesHtml;
+    if (state.notes.length) {
+      notesHtml = state.notes.map(function(n) {
+        return '<div class="note-row">' +
+          '<div class="note-meta">' +
+            '<span class="t-dim">' + escapeHtml(n.ts.slice(11, 19)) + ' UTC</span>' +
+            '<span class="note-alert">' + escapeHtml(n.alertId) + '</span>' +
+            '<span class="note-action ' + noteActionClass(n.action) + '">' + escapeHtml(n.action) + '</span>' +
+          '</div>' +
+          '<div class="note-text">' + escapeHtml(n.text) + '</div>' +
+        '</div>';
+      }).join('');
+    } else {
+      notesHtml = '<div class="empty">No case notes yet. Triage, escalate, or block an IP to generate notes.</div>';
+    }
+
+    pane.innerHTML =
+      '<div class="section">' +
+        '<div class="section-title">Firewall DROP Rules (' + state.firewall.length + ')</div>' +
+        '<div class="fw-list">' + fwHtml + '</div>' +
+      '</div>' +
+      '<div class="section">' +
+        '<div class="section-title">Case Notes (' + state.notes.length + ')</div>' +
+        '<div class="notes-list">' + notesHtml + '</div>' +
+      '</div>';
+
+    $$('[data-unblock]', pane).forEach(function(b) {
+      b.addEventListener('click', function() { unblockIp(b.dataset.unblock); });
+    });
+  }
+
+  /* ============================================================
+     12. MASTER RENDER
+     ============================================================ */
+  function render() {
+    renderCounters();
+    renderAlerts();
+    renderInvestigation();
+    renderLogs();
+    renderPivotChip();
+    renderNotes();
+  }
+
+  /* ============================================================
+     13. TERMINAL (vanilla, no xterm.js)
+     ============================================================ */
+  var termOut = $('#termOut');
+  var termIn = $('#termIn');
+
+  function tlog(html) {
+    var d = document.createElement('div');
+    d.className = 't-line';
+    d.innerHTML = html;
+    termOut.appendChild(d);
+    termOut.scrollTop = termOut.scrollHeight;
+  }
+  function tlogEcho(cmd) {
+    tlog('<span class="t-prompt">analyst@soc-lab</span><span class="t-dim">:~$ </span><span class="t-cmd">' + escapeHtml(cmd) + '</span>');
+  }
+  function tlogOk(html) { tlog('<span class="t-ok">' + html + '</span>'); }
+  function tlogErr(html) { tlog('<span class="t-err">' + html + '</span>'); }
+  function tlogWarn(html) { tlog('<span class="t-warn">' + html + '</span>'); }
+  function tlogInfo(html) { tlog('<span class="t-info">' + html + '</span>'); }
+  function tlogDim(html) { tlog('<span class="t-dim">' + html + '</span>'); }
+
+  function initTerminal() {
+    termOut.innerHTML = '';
+    tlog('<span class="t-ok">╔══════════════════════════════════════════════════╗</span>');
+    tlog('<span class="t-ok">║</span> <span class="t-ok" style="font-weight:700">SOC L1 Lab — Terminal (Simulated)</span>              <span class="t-ok">║</span>');
+    tlog('<span class="t-ok">╚══════════════════════════════════════════════════╝</span>');
+    tlog('');
+    tlogDim('Type <b>help</b> for available commands. Use ↑/↓ for history.');
+    tlog('');
+  }
+
+  function runCmd(raw) {
+    var cmd = raw.trim();
+    if (!cmd) return;
+    var parts = cmd.split(/\s+/);
+    var name = parts[0].toLowerCase();
+    var args = parts.slice(1);
+
+    switch (name) {
+      case 'help':
+        tlogInfo('Available commands:');
+        tlogDim('  help                  — show this help');
+        tlogDim('  alerts                — list all alerts');
+        tlogDim('  open &lt;id&gt;             — open alert (e.g. open A-101)');
+        tlogDim('  grep &lt;text&gt;           — search logs by text');
+        tlogDim('  pivot &lt;ip|host&gt;       — filter logs by IP/host and switch to Log Viewer');
+        tlogDim('  block-ip &lt;ip&gt;         — add firewall DROP rule');
+        tlogDim('  triage &lt;id&gt; TP|FP     — close alert as True/False Positive');
+        tlogDim('  clear                 — clear terminal');
+        break;
+
+      case 'alerts':
+        state.alerts.forEach(function(a) {
+          var sevCls = 't-sev-' + a.sev.toLowerCase();
+          tlog('  <b>' + escapeHtml(a.id) + '</b>  <span class="' + sevCls + '">' + escapeHtml(a.sev.padEnd(9)) + '</span> ' +
+               escapeHtml(a.status.padEnd(12)) + ' <span class="t-dim">' + escapeHtml(a.mitre) + '</span>  ' +
+               escapeHtml(a.rule.slice(0, 50)));
+        });
+        break;
+
+      case 'open':
+        if (!args[0]) { tlogErr('Usage: open &lt;alert-id&gt;  (e.g. open A-101)'); break; }
+        var oid = args[0].toUpperCase();
+        var found = state.alerts.find(function(x) { return x.id.toUpperCase() === oid; });
+        if (!found) { tlogErr('Alert not found: ' + escapeHtml(oid)); break; }
+        openAlert(found.id);
+        tlogOk('Opened ' + escapeHtml(found.id) + ' — ' + escapeHtml(found.rule));
+        break;
+
+      case 'grep':
+        if (!args.length) { tlogErr('Usage: grep &lt;text&gt;'); break; }
+        var pat = args.join(' ').toLowerCase();
+        var matches = state.logs.filter(function(l) { return l.message.toLowerCase().indexOf(pat) !== -1; });
+        if (!matches.length) { tlogWarn('No log matches for "' + escapeHtml(pat) + '"'); break; }
+        tlogInfo(matches.length + ' match(es):');
+        matches.forEach(function(l) {
+          tlog('  <span class="t-dim">' + escapeHtml(l.ts.slice(11)) + '</span> ' +
+               '<span class="t-info">' + escapeHtml(l.source.padEnd(14)) + '</span> ' +
+               escapeHtml(l.message));
+        });
+        break;
+
+      case 'pivot':
+        if (!args[0]) { tlogErr('Usage: pivot &lt;ip|host&gt;'); break; }
+        var val = args[0];
+        var pmatches = state.logs.filter(function(l) { return l.ip === val; });
+        if (!pmatches.length) { tlogWarn('No logs for ' + escapeHtml(val)); break; }
+        pivotFilter = val;
+        tlogInfo(pmatches.length + ' log(s) for ' + escapeHtml(val) + ' — Log Viewer updated:');
+        pmatches.forEach(function(l) {
+          tlog('  <span class="t-dim">' + escapeHtml(l.ts.slice(11)) + '</span> ' +
+               '<span class="t-info">' + escapeHtml(l.source.padEnd(14)) + '</span> ' +
+               escapeHtml(l.message));
+        });
+        switchTab('logs');
+        render();
+        break;
+
+      case 'block-ip':
+        if (!args[0]) { tlogErr('Usage: block-ip &lt;ip&gt;'); break; }
+        var bip = args[0];
+        if (state.firewall.some(function(f) { return f.ip === bip; })) {
+          tlogWarn('IP already blocked: ' + escapeHtml(bip));
+          break;
+        }
+        blockIp(bip, null);
+        tlogOk('Firewall rule added: DROP ' + escapeHtml(bip));
+        break;
+
+      case 'triage':
+        if (!args[0] || !args[1]) { tlogErr('Usage: triage &lt;id&gt; TP|FP'); break; }
+        var tid = args[0].toUpperCase();
+        var verdict = args[1].toUpperCase();
+        if (verdict !== 'TP' && verdict !== 'FP') { tlogErr('Verdict must be TP or FP'); break; }
+        var ta = state.alerts.find(function(x) { return x.id.toUpperCase() === tid; });
+        if (!ta) { tlogErr('Alert not found: ' + escapeHtml(tid)); break; }
+        triageAlert(ta.id, verdict);
+        tlogOk(ta.id + ' closed as ' + verdict);
+        break;
+
+      case 'clear':
+        termOut.innerHTML = '';
+        break;
+
+      default:
+        tlogErr('Unknown command: ' + escapeHtml(name) + '  — try: help');
+    }
+  }
+
+  termIn.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var cmd = termIn.value;
+      termIn.value = '';
+      if (cmd.trim()) {
+        history.push(cmd);
+        histIdx = history.length;
+        tlogEcho(cmd);
+        runCmd(cmd);
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (histIdx > 0) {
+        histIdx--;
+        termIn.value = history[histIdx];
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (histIdx < history.length - 1) {
+        histIdx++;
+        termIn.value = history[histIdx];
+      } else {
+        histIdx = history.length;
+        termIn.value = '';
+      }
+    }
+  });
+
+  // Click anywhere in terminal pane focuses input
+  $('#pane-terminal').addEventListener('click', function() {
+    termIn.focus();
+  });
+
+  /* ============================================================
+     14. THEME
+     ============================================================ */
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    setStoredTheme(t);
+    var btn = $('#themeBtn');
+    if (btn) btn.textContent = t === 'dark' ? '☀ Light' : '🌙 Dark';
+  }
+
+  $('#themeBtn').addEventListener('click', function() {
+    var cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ============================================================
+     15. CLOCK (IST)
+     ============================================================ */
+  function updateClock() {
+    try {
+      var s = new Date().toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata', hour12: false,
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      $('#clock').textContent = s + ' IST';
+    } catch (e) {
+      $('#clock').textContent = new Date().toTimeString().slice(0, 8);
+    }
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  /* ============================================================
+     16. EVENT WIRING
+     ============================================================ */
+  $('#search').addEventListener('input', function(e) {
+    alertSearch = e.target.value;
+    renderAlerts();
+  });
+
+  $$('.pill').forEach(function(p) {
+    p.addEventListener('click', function() {
+      $$('.pill').forEach(function(x) { x.classList.remove('active'); });
+      p.classList.add('active');
+      sevFilter = p.dataset.sev;
+      renderAlerts();
+    });
+  });
+
+  $$('.tab').forEach(function(t) {
+    t.addEventListener('click', function() {
+      switchTab(t.dataset.tab);
+      render();
+    });
+  });
+
+  $('#logSearch').addEventListener('input', function(e) {
+    logSearch = e.target.value;
+    renderLogs();
+  });
+
+  $('#resetBtn').addEventListener('click', function() {
+    if (!confirm('Reset lab? All alerts, logs, notes, and firewall rules will be cleared.')) return;
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    pivotFilter = null;
+    logSearch = '';
+    alertSearch = '';
+    sevFilter = 'ALL';
+    $('#search').value = '';
+    $('#logSearch').value = '';
+    $$('.pill').forEach(function(x) { x.classList.toggle('active', x.dataset.sev === 'ALL'); });
+    initTerminal();
+    render();
+    saveState();
+    toast('Lab reset to defaults', 'info');
+  });
+
+  /* ============================================================
+     17. BOOT
+     ============================================================ */
+  function boot() {
+    state = loadState();
+    applyTheme(getStoredTheme());
+    updateClock();
+    initTerminal();
+    render();
+  }
+
+  boot();
+
+})();
+</script>
+</body>
+</html>
